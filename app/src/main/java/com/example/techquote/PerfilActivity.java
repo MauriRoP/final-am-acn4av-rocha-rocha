@@ -1,11 +1,13 @@
 package com.example.techquote;
 
 import androidx.appcompat.app.AppCompatActivity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -50,6 +52,7 @@ public class PerfilActivity extends AppCompatActivity {
 
         btnCerrarSesion.setOnClickListener(v -> {
             FirebaseAuth.getInstance().signOut();
+            Toast.makeText(PerfilActivity.this, "Sesión cerrada correctamente", Toast.LENGTH_SHORT).show();
             Intent intent = new Intent(PerfilActivity.this, LoginActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(intent);
@@ -109,6 +112,21 @@ public class PerfilActivity extends AppCompatActivity {
                         txtDetalle.setTextSize(14f);
                         txtDetalle.setLineSpacing(4f, 1.1f);
 
+                        // Botón para EDITAR dirección (Update en Firestore)
+                        Button btnEditar = new Button(this);
+                        btnEditar.setText("EDITAR DIRECCIÓN");
+                        btnEditar.setTextColor(Color.WHITE);
+                        btnEditar.setBackgroundColor(Color.parseColor("#1565C0"));
+                        LinearLayout.LayoutParams btnEditParams = new LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT
+                        );
+                        btnEditParams.setMargins(0, 20, 0, 0);
+                        btnEditar.setLayoutParams(btnEditParams);
+
+                        btnEditar.setOnClickListener(v -> mostrarDialogoEditarDireccion(idDoc, direccion));
+
+                        // Botón para CANCELAR solicitud (Delete en Firestore)
                         Button btnCancelar = new Button(this);
                         btnCancelar.setText("CANCELAR SOLICITUD");
                         btnCancelar.setTextColor(Color.WHITE);
@@ -117,12 +135,13 @@ public class PerfilActivity extends AppCompatActivity {
                                 LinearLayout.LayoutParams.MATCH_PARENT,
                                 LinearLayout.LayoutParams.WRAP_CONTENT
                         );
-                        btnParams.setMargins(0, 20, 0, 0);
+                        btnParams.setMargins(0, 12, 0, 0);
                         btnCancelar.setLayoutParams(btnParams);
 
                         btnCancelar.setOnClickListener(v -> eliminarContrato(idDoc));
 
                         tarjeta.addView(txtDetalle);
+                        tarjeta.addView(btnEditar);
                         tarjeta.addView(btnCancelar);
                         layoutContenedorContratos.addView(tarjeta);
                     }
@@ -131,6 +150,39 @@ public class PerfilActivity extends AppCompatActivity {
                     layoutContenedorContratos.removeAllViews();
                     txtEstadoCarga.setText("Error al cargar contratos: " + e.getMessage());
                     layoutContenedorContratos.addView(txtEstadoCarga);
+                });
+    }
+
+    private void mostrarDialogoEditarDireccion(String documentoId, String direccionActual) {
+        EditText inputDireccion = new EditText(this);
+        inputDireccion.setText(direccionActual != null ? direccionActual : "");
+        inputDireccion.setHint("Nueva dirección de retiro");
+
+        new AlertDialog.Builder(this)
+                .setTitle("Actualizar dirección")
+                .setMessage("Ingresá la nueva dirección para esta solicitud:")
+                .setView(inputDireccion)
+                .setPositiveButton("Guardar", (dialog, which) -> {
+                    String nuevaDireccion = inputDireccion.getText().toString().trim();
+                    if (nuevaDireccion.isEmpty()) {
+                        Toast.makeText(PerfilActivity.this, "La dirección no puede estar vacía", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    actualizarDireccion(documentoId, nuevaDireccion);
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    private void actualizarDireccion(String documentoId, String nuevaDireccion) {
+        db.collection("Solicitudes").document(documentoId)
+                .update("direccion", nuevaDireccion)
+                .addOnSuccessListener(aVoid -> {
+                    Toast.makeText(PerfilActivity.this, "Dirección actualizada con éxito", Toast.LENGTH_SHORT).show();
+                    cargarContratosActivos();
+                })
+                .addOnFailureListener(e -> {
+                    Toast.makeText(PerfilActivity.this, "Error al actualizar: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                 });
     }
 

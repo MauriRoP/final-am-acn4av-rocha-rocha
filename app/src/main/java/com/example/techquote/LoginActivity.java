@@ -20,7 +20,6 @@ public class LoginActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_login);
 
-        // Inicializamos Firebase
         mAuth = FirebaseAuth.getInstance();
         etEmail = findViewById(R.id.etEmail);
         etPassword = findViewById(R.id.etPassword);
@@ -29,8 +28,9 @@ public class LoginActivity extends AppCompatActivity {
 
         // Si el usuario ya estaba logueado, lo mandamos directo al Inicio
         FirebaseUser currentUser = mAuth.getCurrentUser();
-        if(currentUser != null){
+        if (currentUser != null) {
             irAlInicio();
+            return;
         }
 
         // Botón de Ingresar
@@ -46,9 +46,10 @@ public class LoginActivity extends AppCompatActivity {
             mAuth.signInWithEmailAndPassword(email, password)
                     .addOnCompleteListener(this, task -> {
                         if (task.isSuccessful()) {
+                            Toast.makeText(this, "Sesión iniciada correctamente", Toast.LENGTH_SHORT).show();
                             irAlInicio();
                         } else {
-                            Toast.makeText(this, "Error: " + task.getException().getMessage(), Toast.LENGTH_LONG).show();
+                            Toast.makeText(this, "Correo o contraseña incorrectos", Toast.LENGTH_LONG).show();
                         }
                     });
         });
@@ -74,7 +75,7 @@ public class LoginActivity extends AppCompatActivity {
                             Toast.makeText(this, "Cuenta creada con éxito", Toast.LENGTH_SHORT).show();
                             irAlInicio();
                         } else {
-                            Toast.makeText(this, "Error al registrar: " + task.getException().getMessage(), Toast.LENGTH_LONG).show();
+                            Toast.makeText(this, "No se pudo crear la cuenta. Verificá el correo o si ya existe.", Toast.LENGTH_LONG).show();
                         }
                     });
         });
@@ -83,6 +84,6 @@ public class LoginActivity extends AppCompatActivity {
     private void irAlInicio() {
         Intent intent = new Intent(LoginActivity.this, MainActivity.class);
         startActivity(intent);
-        finish(); // Cierra el Login para que no vuelva atrás con el botón del celu
+        finish();
     }
 }

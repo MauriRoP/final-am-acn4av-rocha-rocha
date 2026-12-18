@@ -1,6 +1,8 @@
 package com.example.techquote;
 
 import androidx.appcompat.app.AppCompatActivity;
+import android.app.AlertDialog;
+import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -12,7 +14,6 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.app.DatePickerDialog;
 import java.util.Calendar;
 
 public class SolicitudServiceActivity extends AppCompatActivity {
@@ -29,7 +30,10 @@ public class SolicitudServiceActivity extends AppCompatActivity {
         EditText etNombre = findViewById(R.id.etNombreCliente);
         EditText etDireccion = findViewById(R.id.etDireccionCliente);
         RadioGroup rgMetodoPago = findViewById(R.id.rgMetodoPago);
-        EditText etSelectDate = findViewById(R.id.etSelectDate); // Usando el nuevo EditText
+        EditText etSelectDate = findViewById(R.id.etSelectDate);
+        EditText etNumeroTarjeta = findViewById(R.id.etNumeroTarjeta);
+        EditText etVencimientoTarjeta = findViewById(R.id.etVencimientoTarjeta);
+        EditText etCvvTarjeta = findViewById(R.id.etCvvTarjeta);
         View btnVolver = findViewById(R.id.btnVolver);
         TextView btnAyuda = findViewById(R.id.btnAyuda);
         Button btnContinuar = findViewById(R.id.btnContinuarResumen);
@@ -64,7 +68,7 @@ public class SolicitudServiceActivity extends AppCompatActivity {
             txtServicioPrecio.setText(getString(R.string.txt_precio_base, precio));
         }
 
-        // calendario
+        // Calendario
         etSelectDate.setOnClickListener(v -> {
             final Calendar c = Calendar.getInstance();
             int year = c.get(Calendar.YEAR);
@@ -106,7 +110,14 @@ public class SolicitudServiceActivity extends AppCompatActivity {
 
         if (btnAyuda != null) {
             btnAyuda.setOnClickListener(v ->
-                    Toast.makeText(this, "Soporte técnico: soporte@techquote.com.ar", Toast.LENGTH_SHORT).show()
+                    new AlertDialog.Builder(SolicitudServiceActivity.this)
+                            .setTitle("Centro de Ayuda - TechQuote")
+                            .setMessage("Si tenés dudas con tu solicitud o el retiro del equipo, comunicate con nosotros:\n\n" +
+                                    "• Correo: soporte@techquote.com.ar\n" +
+                                    "• Horario: Lunes a Viernes de 9:00 a 18:00 hs\n" +
+                                    "• Cobertura: CABA y GBA")
+                            .setPositiveButton("Entendido", null)
+                            .show()
             );
         }
 
@@ -126,6 +137,25 @@ public class SolicitudServiceActivity extends AppCompatActivity {
             if (selectedId != -1) {
                 RadioButton rbSeleccionado = findViewById(selectedId);
                 metodoPago = rbSeleccionado.getText().toString();
+            }
+
+            if (selectedId == R.id.rbTarjeta) {
+                String numTarjeta = etNumeroTarjeta.getText().toString().trim();
+                String vencimiento = etVencimientoTarjeta.getText().toString().trim();
+                String cvv = etCvvTarjeta.getText().toString().trim();
+
+                if (numTarjeta.length() < 16) {
+                    Toast.makeText(this, "Ingresá los 16 dígitos de la tarjeta", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (!vencimiento.matches("^(0[1-9]|1[0-2])/[0-9]{2}$")) {
+                    Toast.makeText(this, "Usá formato de vencimiento MM/AA (ej: 08/28)", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (cvv.length() < 3) {
+                    Toast.makeText(this, "Ingresá un CVV válido (3 o 4 dígitos)", Toast.LENGTH_SHORT).show();
+                    return;
+                }
             }
 
             Intent intentResumen = new Intent(SolicitudServiceActivity.this, ResumenOrderActivity.class);
