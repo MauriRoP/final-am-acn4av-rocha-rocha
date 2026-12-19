@@ -52,35 +52,56 @@ public class ResumenOrderActivity extends AppCompatActivity {
         txtTicket.setText(ticket);
 
         btnFinalizar.setOnClickListener(v -> {
+            btnFinalizar.setEnabled(false);
             FirebaseFirestore db = FirebaseFirestore.getInstance();
-            Map<String, Object> pedido = new HashMap<>();
 
-            String emailUsuario = "";
-            if (FirebaseAuth.getInstance().getCurrentUser() != null) {
-                emailUsuario = FirebaseAuth.getInstance().getCurrentUser().getEmail();
-            }
+            // ID único basado en fecha y hora (ej: "21-12-2026_10-30 hs")
+            String turnoId = fecha.replace("/", "-") + "_" + hora.replace(":", "-");
 
-            pedido.put("usuarioEmail", emailUsuario);
-            pedido.put("servicio", servicio);
-            pedido.put("nombreCliente", nombre);
-            pedido.put("direccion", direccion);
-            pedido.put("fecha", fecha);
-            pedido.put("hora", hora);
-            pedido.put("metodoPago", metodoPago);
-            pedido.put("total", totalRedondeado);
-            pedido.put("estado", "Pendiente");
+            db.collection("Solicitudes").document(turnoId).get()
+                    .addOnSuccessListener(documentSnapshot -> {
+                        if (documentSnapshot.exists()) {
+                            btnFinalizar.setEnabled(true);
+                            Toast.makeText(ResumenOrderActivity.this,
+                                    "¡Alguien acaba de reservar este turno! Elegí otro horario.",
+                                    Toast.LENGTH_LONG).show();
+                        } else {
+                            Map<String, Object> pedido = new HashMap<>();
 
-            db.collection("Solicitudes")
-                    .add(pedido)
-                    .addOnSuccessListener(documentReference -> {
-                        Toast.makeText(ResumenOrderActivity.this, "¡Turno Confirmado!", Toast.LENGTH_LONG).show();
-                        Intent intentHome = new Intent(ResumenOrderActivity.this, MainActivity.class);
-                        intentHome.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
-                        startActivity(intentHome);
-                        finish();
+                            String emailUsuario = "";
+                            if (FirebaseAuth.getInstance().getCurrentUser() != null) {
+                                emailUsuario = FirebaseAuth.getInstance().getCurrentUser().getEmail();
+                            }
+
+                            pedido.put("usuarioEmail", emailUsuario);
+                            pedido.put("servicio", servicio);
+                            pedido.put("nombreCliente", nombre);
+                            pedido.put("direccion", direccion);
+                            pedido.put("fecha", fecha);
+                            pedido.put("hora", hora);
+                            pedido.put("metodoPago", metodoPago);
+                            pedido.put("total", totalRedondeado);
+                            pedido.put("estado", "Pendiente");
+
+                            db.collection("Solicitudes")
+                                    .document(turnoId)
+                                    .set(pedido)
+                                    .addOnSuccessListener(aVoid -> {
+                                        Toast.makeText(ResumenOrderActivity.this, "¡Turno Confirmado!", Toast.LENGTH_LONG).show();
+                                        Intent intentHome = new Intent(ResumenOrderActivity.this, MainActivity.class);
+                                        intentHome.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+                                        startActivity(intentHome);
+                                        finish();
+                                    })
+                                    .addOnFailureListener(e -> {
+                                        btnFinalizar.setEnabled(true);
+                                        Toast.makeText(ResumenOrderActivity.this, "Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                                    });
+                        }
                     })
                     .addOnFailureListener(e -> {
-                        Toast.makeText(ResumenOrderActivity.this, "Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        btnFinalizar.setEnabled(true);
+                        Toast.makeText(ResumenOrderActivity.this, "Error al verificar turno: " + e.getMessage(), Toast.LENGTH_LONG).show();
                     });
         });
     }

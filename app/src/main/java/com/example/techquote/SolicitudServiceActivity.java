@@ -14,6 +14,7 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
+import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.Calendar;
 
 public class SolicitudServiceActivity extends AppCompatActivity {
@@ -158,15 +159,40 @@ public class SolicitudServiceActivity extends AppCompatActivity {
                 }
             }
 
-            Intent intentResumen = new Intent(SolicitudServiceActivity.this, ResumenOrderActivity.class);
-            intentResumen.putExtra("RESUMEN_TITULO", servicio);
-            intentResumen.putExtra("RESUMEN_PRECIO", precio);
-            intentResumen.putExtra("RESUMEN_NOMBRE", nombre);
-            intentResumen.putExtra("RESUMEN_DIRECCION", direccion);
-            intentResumen.putExtra("RESUMEN_FECHA", fechaSeleccionada);
-            intentResumen.putExtra("RESUMEN_HORA", horarioSeleccionado);
-            intentResumen.putExtra("RESUMEN_PAGO", metodoPago);
-            startActivity(intentResumen);
+            // Deshabilitamos el botón mientras consulta Firestore para evitar doble clic
+            btnContinuar.setEnabled(false);
+            String metodoPagoFinal = metodoPago;
+
+            // Consultamos en Firestore si ya existe un turno para esa fecha y hora
+            FirebaseFirestore db = FirebaseFirestore.getInstance();
+            db.collection("Solicitudes")
+                    .whereEqualTo("fecha", fechaSeleccionada)
+                    .whereEqualTo("hora", horarioSeleccionado)
+                    .get()
+                    .addOnSuccessListener(queryDocumentSnapshots -> {
+                        btnContinuar.setEnabled(true);
+                        if (!queryDocumentSnapshots.isEmpty()) {
+                            // Ya hay un turno reservado en esa fecha y hora
+                            Toast.makeText(this,
+                                    "El turno del " + fechaSeleccionada + " a las " + horarioSeleccionado + " ya está reservado. Elegí otro horario.",
+                                    Toast.LENGTH_LONG).show();
+                        } else {
+                            // Turno libre: avanzamos al resumen
+                            Intent intentResumen = new Intent(SolicitudServiceActivity.this, ResumenOrderActivity.class);
+                            intentResumen.putExtra("RESUMEN_TITULO", servicio);
+                            intentResumen.putExtra("RESUMEN_PRECIO", precio);
+                            intentResumen.putExtra("RESUMEN_NOMBRE", nombre);
+                            intentResumen.putExtra("RESUMEN_DIRECCION", direccion);
+                            intentResumen.putExtra("RESUMEN_FECHA", fechaSeleccionada);
+                            intentResumen.putExtra("RESUMEN_HORA", horarioSeleccionado);
+                            intentResumen.putExtra("RESUMEN_PAGO", metodoPagoFinal);
+                            startActivity(intentResumen);
+                        }
+                    })
+                    .addOnFailureListener(e -> {
+                        btnContinuar.setEnabled(true);
+                        Toast.makeText(this, "Error al verificar disponibilidad: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    });
         });
     }
 }
