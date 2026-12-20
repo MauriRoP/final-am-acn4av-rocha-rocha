@@ -153,6 +153,20 @@ public class SolicitudServiceActivity extends AppCompatActivity {
                     Toast.makeText(this, "Usá formato de vencimiento MM/AA (ej: 08/28)", Toast.LENGTH_SHORT).show();
                     return;
                 }
+
+                String[] partes = vencimiento.split("/");
+                int mesIngresado = Integer.parseInt(partes[0]);
+                int anioIngresado = 2000 + Integer.parseInt(partes[1]);
+
+                Calendar hoy = Calendar.getInstance();
+                int anioActual = hoy.get(Calendar.YEAR);
+                int mesActual = hoy.get(Calendar.MONTH) + 1;
+
+                if (anioIngresado < anioActual || (anioIngresado == anioActual && mesIngresado < mesActual)) {
+                    Toast.makeText(this, "La tarjeta está vencida", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
                 if (cvv.length() < 3) {
                     Toast.makeText(this, "Ingresá un CVV válido (3 o 4 dígitos)", Toast.LENGTH_SHORT).show();
                     return;
